@@ -54,3 +54,9 @@ storybook-static
 /*.png
 /*.jpeg
 /*.jpg
+
+# Local Figma cache — large and regenerable. Ignore the CACHE only: the design
+# system document at design/DESIGN-SYSTEM.md must stay tracked, or it ends up
+# living on one laptop. See design/figma/README.md.
+design/figma/*
+!design/figma/README.md
