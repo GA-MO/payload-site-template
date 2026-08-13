@@ -1,0 +1,79 @@
+# Production stack — lives on the VPS at /opt/<APP_NAME>/docker-compose.yml.
+# Resource names derive from APP_NAME (set in .env, defaults to app) so this
+# file is reusable across projects unchanged. CI builds + deploys here; deploy/
+# sync.sh ships this file and the helpers. Secrets come from .env (see .env.example)
+# — never committed, never scp'd.
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/ga-mo/app:latest}
+    container_name: ${APP_NAME:-app}-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URI: postgres://${APP_NAME:-app}:${POSTGRES_PASSWORD}@postgres:5432/${APP_NAME:-app}
+      # Runtime site URL (sitemap/robots/og/canonical) derived from the one domain
+      # var, so SITE_DOMAIN in .env is the single source of truth for app + Caddy.
+      SERVER_URL: https://${SITE_DOMAIN}
+    volumes:
+      - media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "3000"
+    # Gates `ops redeploy` success and `ops rollback`. The runner image has bun (no curl), so
+    # probe with it. start_period covers cold boot + migrations before failures count.
+    healthcheck:
+      test: ["CMD", "bun", "-e", "try{const r=await fetch('http://127.0.0.1:3000/');process.exit(r.ok?0:1)}catch{process.exit(1)}"]
+      interval: 10s
+      timeout: 8s
+      retries: 5
+      start_period: 40s
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: ${APP_NAME:-app}-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${APP_NAME:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${APP_NAME:-app}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${APP_NAME:-app}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: ${APP_NAME:-app}-caddy
+    restart: unless-stopped
+    # Caddyfile reads {$SITE_DOMAIN}; pass it through so the proxy and app share one
+    # domain source. Explicit (not env_file) so DB/Payload secrets stay out of Caddy.
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+# Volume keys are generic; the `name:` is what Docker actually uses, pinned to
+# APP_NAME so backup.sh/restore.sh reference them by stable name and existing
+# volumes are reused unchanged when APP_NAME doesn't change.
+volumes:
+  pg_data:
+    name: ${APP_NAME:-app}_pg_data
+  media:
+    name: ${APP_NAME:-app}_media
+  caddy_data:
+    name: ${APP_NAME:-app}_caddy_data
+  caddy_config:
+    name: ${APP_NAME:-app}_caddy_config

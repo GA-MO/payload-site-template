@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Server management — run on the VPS as `ops <command>`. A thin wrapper over
+# docker compose in the app dir. Installed by setup-on-vps.sh (symlinked to
+# /usr/local/bin/ops) and shipped by deploy/sync.sh. Project-agnostic: it cd's to
+# its own real directory (resolving the symlink), so the same script works for any
+# APP_NAME — the compose file + .env there carry the project's resource names.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+app_name() { grep -E '^APP_NAME=' .env | cut -d= -f2- ; }
+
+# The pinned image ref lives in .env's IMAGE= line — docker compose auto-loads .env,
+# so every `docker compose` call below deploys exactly this image. set_image rewrites
+# that line, which is how a deploy/rollback pins a specific version.
+current_image() { grep -E '^IMAGE=' .env | cut -d= -f2- ; }
+image_base()    { local r; r=$(current_image); echo "${r%:*}" ; }   # ref without :tag
+set_image() {
+  if grep -q '^IMAGE=' .env; then sed -i "s#^IMAGE=.*#IMAGE=$1#" .env
+  else echo "IMAGE=$1" >> .env ; fi
+}
+
+# Current healthcheck status of a container (healthy|unhealthy|starting|""), "" if
+# the container or its healthcheck is absent.
+health_status() {
+  docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$1" 2>/dev/null || true
+}
+
+# Poll a container's healthcheck until healthy (0), unhealthy, or timeout (1).
+wait_healthy() {
+  local c="$1" i
+  for i in $(seq 1 36); do   # ~3 min, covers boot + migrations past start_period
+    case "$(health_status "$c")" in
+      healthy)   return 0 ;;
+      unhealthy) return 1 ;;
+    esac
+    sleep 5
+  done
+  return 1
+}
+
+PREV_IMAGE_FILE=.prev-image
+BACKUP_VERSION_FILE=.backup-version   # the version we last took a pre-deploy snapshot for
+
+# Deploy a version: `redeploy 1.0.1` pins ghcr.io/<owner>/<app>:1.0.1, snapshots the
+# DB + media, pulls, and brings it up. With no arg it redeploys the currently pinned
+# image. On a failed healthcheck it dumps the broken container's logs and exits red,
+# but leaves it running so you can inspect it — it does NOT auto-rollback. Recover the
+# app with `ops rollback`; if the bad deploy ran a destructive migration, also
+# `ops restore` the pre-deploy snapshot. The last healthy version goes to .prev-image.
+redeploy() {
+  local app age tag="${1:-}"
+  app=$(app_name)
+  # Record the rollback target ONLY when the live container is healthy right now. A
+  # prior failed redeploy leaves a broken container running; recording that would
+  # overwrite the last good version and make `ops rollback` restore the broken one — so
+  # hammering fixes onto one version keeps the target on the last version that worked.
+  if [ "$(health_status "${app}-app")" = healthy ]; then
+    docker inspect --format '{{.Config.Image}}' "${app}-app" > "$PREV_IMAGE_FILE"
+  fi
+  [ -n "$tag" ] && set_image "$(image_base):$tag"
+  echo "● deploying $(current_image)"
+  # One pre-deploy snapshot per version: the first deploy of X.Y.Z backs up (a restore
+  # point from before that version's migrations); re-pushing fixes onto the same version
+  # skips it, so a launch day of rapid fixes doesn't re-tar media every push. The daily
+  # cron is the floor for everything else.
+  local dver; dver=$(current_image); dver="${dver##*:}"
+  if ! docker ps --format '{{.Names}}' | grep -qx "${app}-postgres"; then
+    echo "● no running DB yet — skipping pre-deploy backup (fresh box)"
+  elif [ "$(cat "$BACKUP_VERSION_FILE" 2>/dev/null || true)" = "$dver" ]; then
+    echo "● already snapshotted for $dver — skipping pre-deploy backup"
+  else
+    echo "● snapshotting DB + media before deploying $dver (migrations apply on boot)"
+    ./backup.sh predeploy "$dver"   # set -e aborts the deploy if the snapshot fails
+    echo "$dver" > "$BACKUP_VERSION_FILE"
+  fi
+  [ "${PULL:-1}" = 0 ] || docker compose pull   # PULL=0 for a locally-loaded image (build-and-ship)
+  docker compose up -d
+  if wait_healthy "${app}-app"; then
+    echo "✓ deploy healthy"
+    return 0
+  fi
+  echo "✗ new image never became healthy — its logs:"
+  docker compose logs --no-color --tail=200 app || true
+  echo "↩ inspect, then run 'ops rollback' to restore the previous image"
+  return 1
+}
+
+# Roll the app back to a version: `rollback 1.0.0` re-pins that version, or with no
+# arg the last healthy version before the current one (recorded in .prev-image). Pulls
+# first, so it works even if the image was pruned locally — the tag is re-fetched from
+# GHCR. This rolls back the APP ONLY — the DB keeps whatever migration ran on boot.
+# That's fine for additive migrations (old image ignores new columns); for a
+# destructive one the old image needs the old schema too, so also `ops restore` the
+# pre-deploy dump.
+rollback() {
+  local app target leaving
+  app=$(app_name)
+  leaving=$(docker inspect --format '{{.Config.Image}}' "${app}-app" 2>/dev/null | sed 's#.*:##' || true)
+  if [ -n "${1:-}" ]; then target="$(image_base):$1"
+  else target=$(cat "$PREV_IMAGE_FILE" 2>/dev/null || true) ; fi
+  [ -n "$target" ] || { echo "no rollback target (give a version, or $PREV_IMAGE_FILE is missing)"; return 1; }
+  echo "↩ rolling back to ${target}"
+  set_image "$target"
+  docker compose pull app
+  docker compose up -d app
+  if wait_healthy "${app}-app"; then
+    echo "✓ rolled back to ${target}"
+    echo "  DB untouched — for an additive migration that's all you need (no restore)."
+    return 0
+  fi
+  # Still unhealthy = the version we left (leaving) ran a destructive migration the old
+  # image can't read. Point at the exact pre-deploy snapshot that pairs with it.
+  echo "✗ still unhealthy — ${leaving:-the previous version} likely ran a destructive migration."
+  local d m
+  d=$(ls -1t "backups/db-predeploy-${leaving}-"*.dump 2>/dev/null | head -1) || true
+  m=$(ls -1t "backups/media-predeploy-${leaving}-"*.tar.gz 2>/dev/null | head -1) || true
+  if [ -n "$d" ]; then
+    echo "  restore its pre-deploy snapshot to match the schema, then you're done:"
+    echo "    ops restore $d $m"
+  else
+    echo "  restore the pre-deploy snapshot from before ${leaving:-that version}: ops restore"
+  fi
+  return 1
+}
+
+case "${1:-help}" in
+  redeploy) redeploy "${2:-}" ;;
+  rollback) rollback "${2:-}" ;;
+  restart)  docker compose restart ;;
+  start)    docker compose up -d ;;
+  stop)     docker compose down ;;
+  status)   docker compose ps ;;
+  logs)     docker compose logs -f --tail=100 "${2:-app}" ;;
+  backup)   ./backup.sh ;;
+  restore)  ./restore.sh "${@:2}" ;;
+  *)
+    cat <<EOF
+${0##*/} <command>
+  redeploy [ver]  deploy a version (e.g. 1.0.1), or the pinned one; health-check, dump logs + red on failure (no auto-rollback)
+  rollback [ver]  re-pin a version, or the last healthy one before this (.prev-image)
+  restart     bounce the containers, no pull
+  start       start the stack
+  stop        stop the stack
+  status      container status
+  logs [svc]  follow logs (default: app)
+  backup      back up the DB + media now
+  restore     restore from the latest backup (OVERWRITES live)
+EOF
+    ;;
+esac
