@@ -19,6 +19,9 @@ COPY . .
 # Payload config asserts a secret at build time; the real one is injected at
 # runtime by the deploy platform, so a throwaway value is fine here.
 ENV PAYLOAD_SECRET=build-time-placeholder
+# No site-URL build arg on purpose: the public origin is read from SERVER_URL at
+# request time (src/lib/site.ts), so one image serves any domain and changing the
+# domain is an env change, not a rebuild.
 RUN bun scripts/check-migrations.ts \
   && bunx --bun payload generate:types \
   && bunx --bun payload generate:importmap \

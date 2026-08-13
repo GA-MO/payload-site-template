@@ -36,7 +36,7 @@ docker compose up -d
 cat > .env <<EOF
 DATABASE_URI=postgres://app:app@localhost:5433/app
 PAYLOAD_SECRET=smoke-test-secret-not-for-prod
-NEXT_PUBLIC_SERVER_URL=http://localhost:$PORT
+SERVER_URL=http://localhost:$PORT
 PORT=$PORT
 EOF
 

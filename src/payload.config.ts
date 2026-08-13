@@ -13,7 +13,12 @@ const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 export default buildConfig({
-  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || "",
+  // Empty so Payload uses relative URLs (recommended for Next-integrated apps).
+  // A non-empty serverURL is auto-pushed into `csrf`, and Payload's cookie CSRF
+  // check then rejects admin RSC requests (which reach the app behind a proxy
+  // without Origin/Sec-Fetch-Site headers) — breaking cookie login. The public
+  // site URL for sitemap/robots/og comes from SERVER_URL at runtime (src/lib/site.ts).
+  serverURL: "",
   admin: {
     user: Users.slug,
     theme: "light",
