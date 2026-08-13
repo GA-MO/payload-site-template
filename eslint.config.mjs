@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Skill scaffolding, not source: these hold `<placeholder>` syntax that is
+    // rewritten on copy, so they don't parse as TypeScript.
+    ".claude/skills/**/templates/**",
   ]),
   ...storybook.configs["flat/recommended"]
 ]);
