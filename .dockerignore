@@ -6,6 +6,8 @@ node_modules
 media
 storybook-static
 docs
+!docs/cms-manual
+!docs/cms-manual/**
 **/*.stories.tsx
 npm-debug.log*
 .DS_Store

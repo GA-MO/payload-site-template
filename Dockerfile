@@ -36,6 +36,9 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=builder --chown=bun:bun /app/.next/standalone ./
 COPY --from=builder --chown=bun:bun /app/.next/static ./.next/static
 COPY --from=builder --chown=bun:bun /app/public ./public
+# The admin Manual view reads docs/cms-manual from process.cwd() at runtime
+# (src/lib/manual.ts), which Next's tracer can't see, so standalone omits it.
+COPY --from=builder --chown=bun:bun /app/docs/cms-manual ./docs/cms-manual
 
 # Uploads — mount a persistent volume at /app/media so they survive redeploys.
 RUN mkdir -p /app/media && chown bun:bun /app/media
