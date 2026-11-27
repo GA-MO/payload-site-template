@@ -31,7 +31,9 @@
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "@payloadcms/db-postgres": "^3.85.0",
+    "@payloadcms/email-nodemailer": "3.88.0",
     "@payloadcms/next": "^3.85.0",
+    "@payloadcms/plugin-seo": "3.88.0",
     "@payloadcms/richtext-lexical": "^3.85.0",
     "@payloadcms/ui": "^3.85.0",
     "clsx": "^2.1.1",

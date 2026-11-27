@@ -31,9 +31,11 @@ async function main() {
   assertLocalDb()
   const payload = await getPayload({ config })
 
+  // Skip the folders collection: its `documentsAndFolders` join populates the media
+  // filed inside each folder, which would count every filed upload as referenced.
   const collectionSlugs = payload.config.collections
     .map((c) => c.slug)
-    .filter((s) => s !== 'media') as CollectionSlug[]
+    .filter((s) => s !== 'media' && s !== 'payload-folders') as CollectionSlug[]
   const globalSlugs = payload.config.globals.map((g) => g.slug) as GlobalSlug[]
 
   const used = new Set<number>()

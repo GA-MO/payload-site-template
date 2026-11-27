@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "**": ["./node_modules/jose/**/*"],
   },
+  // Payload already emits sized WebP q85 renditions (src/collections/Media.ts);
+  // /_next/image would re-encode them a second time and visibly soften them.
+  images: { unoptimized: true },
 };
 
 export default withPayload(nextConfig);

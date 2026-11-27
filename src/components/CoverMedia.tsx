@@ -1,13 +1,11 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
-import { toMediaPath } from "@/lib/media";
+import { MEDIA_BLUR, toMediaPath } from "@/lib/media";
 import type { Media } from "@/payload-types";
 
 type Props = {
   media: Media;
   className?: string;
-  // When the media is a video, autoplay/loop muted so it acts as a moving cover.
-  // GIFs render unoptimized so their animation survives next/image.
   alt?: string;
   preferSize?: "thumbnail" | "card" | "feature";
 };
@@ -42,7 +40,8 @@ export function CoverMedia({ media, className, alt, preferSize = "card" }: Props
       alt={alt ?? media.alt ?? ""}
       width={width}
       height={height}
-      unoptimized={media.mimeType === "image/gif"}
+      placeholder="blur"
+      blurDataURL={MEDIA_BLUR}
       className={cn("h-full w-full object-cover", className)}
     />
   );

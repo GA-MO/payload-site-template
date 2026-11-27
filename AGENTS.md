@@ -12,10 +12,21 @@ Each of these cost a day or more to find on a previous build. They are not prefe
 - **`serverURL: ""` in `payload.config.ts`.** A non-empty `serverURL` is auto-pushed into `csrf`, and admin login then bounces behind a reverse proxy. The tell when you get it wrong: Bearer auth works, cookie auth fails.
 - **The public origin is `SERVER_URL`, read at request time** via `siteUrl()` in `@/lib/site`, behind `await connection()`. Never `NEXT_PUBLIC_*` — that is inlined during `next build`, pinning one image to one domain and forcing a rebuild to change it.
 - **Next does not deep-merge metadata — it replaces whole objects.** A page exporting only `title`/`description` inherits the layout's entire `openGraph` (wrong og:url and share card); a page exporting a *partial* `openGraph` silently drops og:image. Always go through `pageMetadata()` in `@/lib/metadata`.
-- **`svh`/`dvh`, never `100vh`** for full-height mobile layouts.
-- **iOS safe-area cannot be tested in the Simulator** — it reports `env(safe-area-inset-*) = 0` in every state. If a bug needs real hardware, say so and stop; do not iterate blind.
+- **`svh` for full-height roots — not `dvh`, never `100vh`.** `dvh` changes while iOS Safari's toolbar collapses, so content reflows under the status bar on the first scroll.
+- **iOS safe-area: `env(safe-area-inset-*)` lives in real CSS rules in `globals.css`, never a Tailwind arbitrary value** — `top-[calc(…env(…))]` escapes into a selector that silently never matches. It also needs `viewportFit: 'cover'` in the root layout's `viewport` export, or every inset is 0. The Simulator can report 0 too; if a bug needs real hardware, say so and stop.
+- **A preloader locks scroll with `preventDefault` on wheel/touchmove/scroll keys — never `html { overflow: hidden }`**, which removes the scrollbar and shifts the layout twice per load. Its backdrop is opaque from first paint (fade in only the indicator), or the logo and nav flash through.
 - **Thai text breaks Latin-tuned layout.** Upper vowels and tone marks get clipped by tight `line-height` and by GSAP SplitText, and non-ASCII slugs need explicit route handling. Put real Thai copy in fixtures from day 1 — not lorem ipsum, not English placeholders.
 - **GSAP's ticker pauses in a backgrounded tab**, so a full-screen preloader curtain never lifts and every automated screenshot comes back blank. Drop the curtain before probing, and hit-test rather than trusting `event.target` — stretched `<a class="absolute inset-0">` overlays mean an image is rarely the topmost element at its own centre.
+
+## Media, admin, SEO, mail — already wired, keep it
+
+- **Empty-drawer overlay.** `custom.scss` sets `.payload__modal-container:empty { pointer-events: none }`. A "Choose from existing" drawer whose server call stalls leaves an empty full-screen container that eats every click until reload. `:empty` stops matching once a drawer mounts.
+- **One lossy pass.** Uploads are WebP q85, original capped at 2560px, sizes `thumbnail` / `card` / `feature` (2560). `images.unoptimized: true` stops next/image re-encoding them; pick the rendition per context (`preferSize`, `mediaImage(media, size)`). It applies to `public/` images too, so export those at display size.
+- **Media `Cache-Control: public, max-age=604800`** via `upload.modifyResponseHeaders`. Not `immutable`: a fixed-size rendition keeps its filename when re-cropped.
+- **CMS images get `placeholder="blur"` + `blurDataURL={MEDIA_BLUR}`** (`@/lib/media`), as `CoverMedia` does.
+- **Media folders.** A new upload with no folder goes to **Inbox** (hook in `Media.ts`); the folder view lists nothing at its root. `find:unused-media` skips `payload-folders`, whose join would count every filed upload as used.
+- **SEO.** `@payloadcms/plugin-seo` covers every global keyed in `PAGE_DESCRIPTIONS` (`@/lib/page-description`). "Auto-generate" and `globalMetadata()` read the same entry, so the button fills in what the page shows. New page global: add its key, then `generateMetadata` → `globalMetadata(slug, { title, path })`.
+- **Mail is optional.** No `SMTP_HOST` → Payload's console adapter, and the app still boots. Set it and `smtpSettings()` (`@/lib/smtp`) requires `EMAIL_FROM` and fails the boot on a bad port. Vars in `.env.example`.
 
 ## Build order — do not reorder
 
@@ -92,6 +103,7 @@ Full decision tables, per-case recipes and the prod-rehearsal script: **`docs/mi
 - **A committed/deployed migration is immutable** — never edit one, add a new one. Deleting and regenerating the baseline is legal only for migrations that have never shipped.
 - **You never hold prod credentials.** Any `DATABASE_URI` on a dev machine is local; prod migrations run only at container boot via `prodMigrations`. Every script under `scripts/` that calls `getPayload` calls `assertLocalDb()` first — keep it, never set `ALLOW_REMOTE_DB`.
 - **`migrate:create` does not preserve data on a destructive change** — it emits DROP/CREATE only. Hand-edit to backfill (create new → copy → drop old, inside the one transaction Payload wraps each migration in; pass `req` to every `payload.update`). Note that updating a doc re-validates the **whole** doc, so a `filterOptions` rule on an unrelated field can throw mid-migration.
+- **A migration that seeds a global's array rows inserts the global row first** (`INSERT … SELECT now(), now() WHERE NOT EXISTS (…)`). On a virgin DB the `_parent_id` subquery returns NULL and the boot-time migration aborts.
 - **`npm run build` blocks an unacknowledged destructive migration** (`check:migrations`). Add `// reviewed-destructive: <why>` only once the data is genuinely handled — never to silence the gate.
 
 ## Release & deploy
