@@ -2,7 +2,9 @@ import type { Media } from "@/payload-types";
 
 export type ImageSize = "thumbnail" | "card" | "feature";
 
-export const MEDIA_BLUR = `data:image/svg+xml,${encodeURIComponent(
+// Base64, not URL-encoded: next/image nests blurDataURL inside an `href='…'`,
+// so a raw single quote would end that attribute and blank the placeholder.
+export const MEDIA_BLUR = `data:image/svg+xml;base64,${btoa(
   "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='3'><rect width='100%' height='100%' fill='#f0f0f0'/></svg>",
 )}`;
 

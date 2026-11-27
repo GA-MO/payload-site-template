@@ -34,7 +34,7 @@ Cost concentrates in things learned late. This order front-loads them.
 
 1. **Content truth.** Collect the real content before designing any schema. Schema designed from imagined content churns; schema designed from a real corpus does not. The import script written here stays the seed pipeline forever.
 2. **Design tokens.** Fill in `design/DESIGN-SYSTEM.md` and land the `@theme` tokens *before the first component*. Get numbers from the designer, not "look at the Figma". Nothing gets built until a heading size has a name.
-3. **Walking skeleton, deployed.** One page, one collection, on a real box via `deploy/`. Deploying early forces the proxy, runtime-URL and secret decisions before app code depends on a wrong answer.
+3. **Walking skeleton, deployed.** One page, one collection, on a real box via `deploy/`. Deploying early forces the proxy, runtime-URL and secret decisions before app code depends on a wrong answer. Production never runs `push`, so cut a baseline migration before this first deploy: the admin and `/` (it reads the `home-page` global) need tables.
 4. **Primitives** (already in `src/components/` — extend, don't replace), each with a story.
 5. **Schema + migration baseline.** Let `push` churn the local DB while the shape settles; cut the first migration only when it is stable.
 6. **Pages, one at a time, each verified in a browser before the next** — including its 404/error state and its metadata. Those are part of the page, not a cleanup phase.
