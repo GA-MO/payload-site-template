@@ -21,7 +21,7 @@ Each of these cost a day or more to find on a previous build. They are not prefe
 ## Media, admin, SEO, mail — already wired, keep it
 
 - **Empty-drawer overlay.** `custom.scss` sets `.payload__modal-container:empty { pointer-events: none }`. A "Choose from existing" drawer whose server call stalls leaves an empty full-screen container that eats every click until reload. `:empty` stops matching once a drawer mounts.
-- **One lossy pass.** Uploads are WebP q85, original capped at 2560px, sizes `thumbnail` / `card` / `feature` (2560). `images.unoptimized: true` stops next/image re-encoding them; pick the rendition per context (`preferSize`, `mediaImage(media, size)`). It applies to `public/` images too, so export those at display size.
+- **One lossy pass.** Uploads are WebP q85, original capped at 2560px, sizes `thumbnail` / `card` / `feature` (2560). `images.unoptimized: true` stops next/image re-encoding them; pick the rendition per context (`preferSize`, `mediaImage(media, size)`). It applies to `public/` images too, so export those at display size. Animated GIFs stay animated: every size is written as animated WebP with its frames, delays and loop (measured on Payload 3.88), so don't special-case `image/gif`.
 - **Media `Cache-Control: public, max-age=604800`** via `upload.modifyResponseHeaders`. Not `immutable`: a fixed-size rendition keeps its filename when re-cropped.
 - **CMS images get `placeholder="blur"` + `blurDataURL={MEDIA_BLUR}`** (`@/lib/media`), as `CoverMedia` does.
 - **Media folders.** A new upload with no folder goes to **Inbox** (hook in `Media.ts`); the folder view lists nothing at its root. `find:unused-media` skips `payload-folders`, whose join would count every filed upload as used.
