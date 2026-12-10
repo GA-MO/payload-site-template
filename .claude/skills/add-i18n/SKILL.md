@@ -66,7 +66,7 @@ rm page.tsx not-found.tsx layout.tsx
 Then materialise three fresh files at the new paths (Write — paths don't exist yet, so no Read is required):
 
 - `templates/layout.tsx` → `src/app/(frontend)/[locale]/layout.tsx` (as-is, no substitutions). Like the root layout it replaces, it builds `metadataBase` from `siteUrl()` behind `await connection()`, never from a `NEXT_PUBLIC_*` variable.
-- `templates/page.tsx` → `src/app/(frontend)/[locale]/page.tsx`. It keeps `generateMetadata` → `globalMetadata('home-page', …)`, so the Home Page SEO tab still drives the page's metadata.
+- `templates/page.tsx` → `src/app/(frontend)/[locale]/page.tsx`. Its `generateMetadata` reads the `home-page` global in the request's locale and passes it to `pageMetadata`, because the SEO plugin's fields become per-locale once `localization` is on and `globalMetadata` reads only the default locale.
 - `templates/not-found.tsx` → `src/app/(frontend)/[locale]/not-found.tsx`.
 
 ## 8. Edit `src/payload.config.ts`

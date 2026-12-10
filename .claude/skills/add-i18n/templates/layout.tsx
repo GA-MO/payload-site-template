@@ -16,8 +16,6 @@ const inter = Inter({
   display: 'swap'
 })
 
-// metadataBase comes from the runtime SERVER_URL, so it is resolved behind
-// `await connection()` instead of in a static `metadata` export.
 export async function generateMetadata(): Promise<Metadata> {
   await connection()
   return {
