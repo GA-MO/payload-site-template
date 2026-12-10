@@ -140,7 +140,7 @@ Place this section **before** the `## Project:` section if it exists, otherwise 
 ## 13. Print next steps + commit hint
 
 ```
-□ npm install
+□ bun install
 □ For each existing collection / global / block: mark localized fields with `localized: true`
 □ npm run payload -- generate:types
 □ Restart dev — push will sync the new localized columns
@@ -160,7 +160,7 @@ Step 1 catches re-runs. Step 12 greps for `## i18n` so the section isn't duplica
 
 ## Don't
 
-- Don't run `npm install`, `next dev`, or any DB commands — print them, let the user execute.
+- Don't run `bun install`, `next dev`, or any DB commands — print them, let the user execute.
 - Don't auto-translate strings between locales — that's editorial.
 - Don't touch existing collection field configs — the user decides which fields go `localized: true` (it's a content design decision, not a mechanical edit).
 - Don't add Storybook stories for `LocaleSwitcher` — keep it user-driven.

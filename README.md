@@ -23,7 +23,7 @@ The skill asks for your project name and Figma file URL, customises `AGENTS.md` 
 ```bash
 docker compose up -d                # Postgres 17 on :5433
 cp .env.example .env                # then edit DATABASE_URI + PAYLOAD_SECRET
-npm install
+bun install                         # bun, not npm — CI builds from bun.lock
 npm run payload -- generate:types
 npm run dev                         # http://localhost:3000  + /admin
 ```
@@ -50,4 +50,4 @@ npm run test:smoke      # full template smoke test (clone, install, build, boot)
 
 ## Stack
 
-Next.js 16 · Payload 3.85 · Postgres 17 · React 19 · Tailwind 4 · GSAP · Lenis · Storybook 10 · Vitest 4.
+Next.js 16 · Payload 3.94 · Postgres 17 · React 19 · Tailwind 4 · GSAP · Lenis · Storybook 11 · Vitest 5.
