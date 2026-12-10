@@ -27,7 +27,7 @@ Normalise the locales: lowercase, trim, dedupe. Call this array `LOCALES`. The u
 
 ## 3. Update `package.json`
 
-Edit `dependencies` to add `"next-intl": "^4.13.0"`. The major version matters: next-intl 3 only peers Next ≤15, so it fails ERESOLVE against this template's Next 16. If npm reports a newer 4.x stable on npmjs.com/package/next-intl, prefer that — but stay on 4.x while the template is on Next 16.
+Edit `dependencies` to add `"next-intl": "^4.13.0"`. The major version matters: next-intl 3 only peers Next ≤15, so it fails ERESOLVE against this template's Next 16. Keep the `^4.13.0` floor: `bun install` resolves the newest 4.x that has cleared the 7-day `minimumReleaseAge` in `bunfig.toml`, and a higher floor fails to install while that release is younger than 7 days. Stay on 4.x while the template is on Next 16.
 
 ## 4. Materialise i18n config files
 
@@ -137,7 +137,13 @@ Copy `templates/LocaleSwitcher.tsx` → `src/components/LocaleSwitcher.tsx`. Don
 
 Place this section **before** the `## Project:` section if it exists, otherwise at end of file.
 
-## 13. Print next steps + commit hint
+## 13. Format, then print next steps + commit hint
+
+The templates are excluded from prettier because of their `{{…}}` placeholders, so format what this skill wrote, or `bun run format:check` fails on the first commit:
+
+```bash
+bunx prettier --write src/i18n src/middleware.ts 'src/app/(frontend)' src/app/sitemap.ts src/components/LocaleSwitcher.tsx src/payload.config.ts next.config.ts package.json AGENTS.md
+```
 
 ```
 □ bun install
