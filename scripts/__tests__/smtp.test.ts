@@ -22,12 +22,24 @@ describe('smtpSettings', () => {
   })
 
   it('uses implicit TLS on 465 and trims padded values', () => {
-    const smtp = smtpSettings({ SMTP_HOST: ' smtp.example.com ', EMAIL_FROM: ' a@b.co ', SMTP_PORT: ' 465 ' })
-    expect(smtp).toMatchObject({ host: 'smtp.example.com', from: 'a@b.co', port: 465, secure: true })
+    const smtp = smtpSettings({
+      SMTP_HOST: ' smtp.example.com ',
+      EMAIL_FROM: ' a@b.co ',
+      SMTP_PORT: ' 465 '
+    })
+    expect(smtp).toMatchObject({
+      host: 'smtp.example.com',
+      from: 'a@b.co',
+      port: 465,
+      secure: true
+    })
   })
 
   it('passes user and password through together', () => {
-    expect(smtpSettings({ ...base, SMTP_USER: 'u', SMTP_PASSWORD: 'p w' })?.auth).toEqual({ user: 'u', pass: 'p w' })
+    expect(smtpSettings({ ...base, SMTP_USER: 'u', SMTP_PASSWORD: 'p w' })?.auth).toEqual({
+      user: 'u',
+      pass: 'p w'
+    })
   })
 
   it.each(['0', '-1', '65536', '587.5', '1e3', 'abc', '0x24b', '99999999999999999999'])(
@@ -40,13 +52,17 @@ describe('smtpSettings', () => {
   it.each([undefined, '', '  ', 'no-reply', 'no reply@example.com', '@example.com'])(
     'rejects EMAIL_FROM=%s once SMTP_HOST is set',
     (from) => {
-      expect(() => smtpSettings({ SMTP_HOST: 'smtp.example.com', EMAIL_FROM: from })).toThrow(/EMAIL_FROM/)
+      expect(() => smtpSettings({ SMTP_HOST: 'smtp.example.com', EMAIL_FROM: from })).toThrow(
+        /EMAIL_FROM/
+      )
     }
   )
 
   it('rejects a user with no password', () => {
     expect(() => smtpSettings({ ...base, SMTP_USER: 'u' })).toThrow(/SMTP_PASSWORD/)
-    expect(() => smtpSettings({ ...base, SMTP_USER: 'u', SMTP_PASSWORD: '' })).toThrow(/SMTP_PASSWORD/)
+    expect(() => smtpSettings({ ...base, SMTP_USER: 'u', SMTP_PASSWORD: '' })).toThrow(
+      /SMTP_PASSWORD/
+    )
   })
 
   it('treats a blank SMTP_USER as an IP-authenticated relay', () => {

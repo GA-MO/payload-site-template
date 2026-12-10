@@ -6,7 +6,11 @@ import { SEQUENCE_STEP } from '@/lib/motion'
 export default function NotFound() {
   return (
     <main className='flex flex-1 flex-col gap-8 px-6 pt-24'>
-      <TextReveal as='h1' trigger='load' className='text-3xl font-semibold tracking-tight md:text-5xl'>
+      <TextReveal
+        as='h1'
+        trigger='load'
+        className='text-3xl font-semibold tracking-tight md:text-5xl'
+      >
         404
       </TextReveal>
       <TextReveal as='p' trigger='load' delay={SEQUENCE_STEP} className='font-medium'>

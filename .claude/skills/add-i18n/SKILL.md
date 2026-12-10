@@ -21,7 +21,7 @@ Use AskUserQuestion with three questions:
 3. **URL strategy** —
    - `as-needed`: default locale no prefix (`/works` for default, `/en/works` for other) — best for SEO on the default-locale market
    - `always`: every locale prefixed (`/th/works`, `/en/works`) — most explicit
-   Default: `as-needed`.
+     Default: `as-needed`.
 
 Normalise the locales: lowercase, trim, dedupe. Call this array `LOCALES`. The user's default-locale answer is `DEFAULT_LOCALE`. The URL strategy is `LOCALE_PREFIX`.
 
@@ -43,6 +43,7 @@ Read each template in `.claude/skills/add-i18n/templates/i18n/` and write to `sr
 ## 5. Materialise message files
 
 For each locale in `LOCALES`:
+
 - If a template exists at `templates/messages/<locale>.json`, copy it to `src/i18n/messages/<locale>.json`.
 - Otherwise, copy `templates/messages/en.json` to `src/i18n/messages/<locale>.json` and note in the final report that the user needs to translate it.
 
@@ -124,7 +125,6 @@ Copy `templates/LocaleSwitcher.tsx` → `src/components/LocaleSwitcher.tsx`. Don
 `grep -c '^## i18n' AGENTS.md`. If 0, find the last non-empty line (Read the last 5 lines) and append after it:
 
 ```markdown
-
 ## i18n
 
 - Locales: <LOCALES joined>. Default: <DEFAULT_LOCALE>. URL strategy: <LOCALE_PREFIX>.

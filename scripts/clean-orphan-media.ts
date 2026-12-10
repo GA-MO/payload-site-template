@@ -32,7 +32,9 @@ async function main() {
   const orphans = onDisk.filter((f) => !referenced.has(f))
   const bytes = orphans.reduce((sum, f) => sum + fs.statSync(path.join(MEDIA_DIR, f)).size, 0)
 
-  console.log(`On disk: ${onDisk.length} | referenced: ${referenced.size} | orphans: ${orphans.length} (${(bytes / 1024 / 1024).toFixed(1)}MB)\n`)
+  console.log(
+    `On disk: ${onDisk.length} | referenced: ${referenced.size} | orphans: ${orphans.length} (${(bytes / 1024 / 1024).toFixed(1)}MB)\n`
+  )
   for (const f of orphans) console.log(`  ${APPLY ? 'delete' : 'orphan'}: ${f}`)
 
   if (!APPLY) {
@@ -41,7 +43,9 @@ async function main() {
   }
 
   for (const f of orphans) fs.unlinkSync(path.join(MEDIA_DIR, f))
-  console.log(`\nDeleted ${orphans.length} orphan files — reclaimed ${(bytes / 1024 / 1024).toFixed(1)}MB.`)
+  console.log(
+    `\nDeleted ${orphans.length} orphan files — reclaimed ${(bytes / 1024 / 1024).toFixed(1)}MB.`
+  )
   process.exit(0)
 }
 

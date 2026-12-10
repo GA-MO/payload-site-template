@@ -43,17 +43,21 @@ async function main() {
       collection: 'media',
       id: doc.id,
       data: {},
-      file: { data, mimetype: doc.mimeType, name: doc.filename, size: data.length },
+      file: { data, mimetype: doc.mimeType, name: doc.filename, size: data.length }
     })
 
     before += data.length
     after += updated.filesize ?? 0
     done++
-    console.log(`✓ ${doc.filename} → ${updated.filename}  (${(data.length / 1024).toFixed(0)}KB → ${((updated.filesize ?? 0) / 1024).toFixed(0)}KB)`)
+    console.log(
+      `✓ ${doc.filename} → ${updated.filename}  (${(data.length / 1024).toFixed(0)}KB → ${((updated.filesize ?? 0) / 1024).toFixed(0)}KB)`
+    )
   }
 
   console.log(`\nDone — reprocessed ${done}, skipped ${skipped}.`)
-  console.log(`Reprocessed originals: ${(before / 1024 / 1024).toFixed(1)}MB → ${(after / 1024 / 1024).toFixed(1)}MB`)
+  console.log(
+    `Reprocessed originals: ${(before / 1024 / 1024).toFixed(1)}MB → ${(after / 1024 / 1024).toFixed(1)}MB`
+  )
   process.exit(0)
 }
 

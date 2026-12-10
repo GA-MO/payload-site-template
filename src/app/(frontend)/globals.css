@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant hover (&:hover);
 
@@ -17,7 +17,7 @@
 }
 
 ::selection {
-  background: rgba(147, 152, 152, .231372549);
+  background: rgba(147, 152, 152, 0.231372549);
 }
 
 @theme inline {

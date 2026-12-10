@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 
 export const OnText: Story = {
   render: () => (
-    <span className="group relative inline-block cursor-pointer text-lg text-typo-primary">
+    <span className='group text-typo-primary relative inline-block cursor-pointer text-lg'>
       Hover me — the line swipes through
       <HoverUnderline />
     </span>
@@ -24,7 +24,10 @@ export const OnText: Story = {
 
 export const OnButton: Story = {
   render: () => (
-    <button type="button" className="group relative inline-flex cursor-pointer text-lg text-typo-primary">
+    <button
+      type='button'
+      className='group text-typo-primary relative inline-flex cursor-pointer text-lg'
+    >
       Submit
       <HoverUnderline />
     </button>
@@ -34,12 +37,12 @@ export const OnButton: Story = {
 export const Behaviour: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-typo-secondary">
-        Enters left→right on hover; on mouse-out it keeps travelling the same way
-        (collapses rightward) instead of retracting.
+    <div className='flex flex-col gap-4'>
+      <p className='text-typo-secondary text-sm'>
+        Enters left→right on hover; on mouse-out it keeps travelling the same way (collapses
+        rightward) instead of retracting.
       </p>
-      <span className="group relative inline-block cursor-pointer text-lg text-typo-primary">
+      <span className='group text-typo-primary relative inline-block cursor-pointer text-lg'>
         Move the cursor on and off
         <HoverUnderline />
       </span>

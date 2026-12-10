@@ -55,8 +55,11 @@ async function main() {
   const unused = media.filter((m) => !used.has(Number(m.id)))
   const bytes = unused.reduce((sum, m) => sum + (m.filesize ?? 0), 0)
 
-  console.log(`Media: ${media.length} | referenced: ${used.size} | unused: ${unused.length} (${(bytes / 1024 / 1024).toFixed(1)}MB)\n`)
-  for (const m of unused) console.log(`  ${APPLY ? 'delete' : 'unused'}: ${m.filename} (id=${m.id})`)
+  console.log(
+    `Media: ${media.length} | referenced: ${used.size} | unused: ${unused.length} (${(bytes / 1024 / 1024).toFixed(1)}MB)\n`
+  )
+  for (const m of unused)
+    console.log(`  ${APPLY ? 'delete' : 'unused'}: ${m.filename} (id=${m.id})`)
 
   if (!APPLY) {
     console.log(`\nDry run — re-run with --apply to delete.`)
@@ -64,7 +67,9 @@ async function main() {
   }
 
   for (const m of unused) await payload.delete({ collection: 'media', id: m.id })
-  console.log(`\nDeleted ${unused.length} unused media (${(bytes / 1024 / 1024).toFixed(1)}MB reclaimed).`)
+  console.log(
+    `\nDeleted ${unused.length} unused media (${(bytes / 1024 / 1024).toFixed(1)}MB reclaimed).`
+  )
   process.exit(0)
 }
 

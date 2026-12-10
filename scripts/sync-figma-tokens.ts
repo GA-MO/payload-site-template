@@ -8,6 +8,6 @@
 
 console.error(
   'sync-figma-tokens is not implemented yet.\n' +
-    'Run `/sync-figma-tokens` in Claude and follow the manual fallback in SKILL.md.',
+    'Run `/sync-figma-tokens` in Claude and follow the manual fallback in SKILL.md.'
 )
 process.exit(1)

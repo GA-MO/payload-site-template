@@ -28,14 +28,14 @@ the rule once here; every token below follows it.
 ## Colors (`@theme` → `bg-*`, `text-*`, `border-*`)
 
 | Token | Value | Used for |
-| --- | --- | --- |
-| | | |
+| ----- | ----- | -------- |
+|       |       |          |
 
 ## Typography
 
 | Token | Size / line-height / weight | Used for |
-| --- | --- | --- |
-| | | |
+| ----- | --------------------------- | -------- |
+|       |                             |          |
 
 **Thai text:** every size that can carry Thai copy needs headroom for upper vowels
 and tone marks — a Latin-tuned `line-height` clips them. Check ก่/ก้/กื at every
@@ -44,14 +44,14 @@ heading size before signing off on the scale.
 ## Spacing & layout
 
 | Token | Value | Used for |
-| --- | --- | --- |
-| | | |
+| ----- | ----- | -------- |
+|       |       |          |
 
 ## Radius
 
 | Token | Value | Used for |
-| --- | --- | --- |
-| | | |
+| ----- | ----- | -------- |
+|       |       |          |
 
 ## Motion
 
@@ -65,8 +65,8 @@ The designer's file will contain values that are almost-but-not-quite equal
 code uses, so the next person doesn't "fix" it back.
 
 | In the design | In code | Why |
-| --- | --- | --- |
-| | | |
+| ------------- | ------- | --- |
+|               |         |     |
 
 ## Components
 
@@ -75,5 +75,5 @@ row without a primitive is a component that still has to be built — and any UI
 on this list should be questioned before it is written.
 
 | Design name | Code | Notes |
-| --- | --- | --- |
-| | | |
+| ----------- | ---- | ----- |
+|             |      |       |

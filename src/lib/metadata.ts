@@ -66,7 +66,10 @@ export async function pageMetadata({
 /** `pageMetadata` for a page backed by a page global with an SEO tab. An empty
  *  description field falls back to the global's PAGE_DESCRIPTIONS entry, the same
  *  text the admin's "Auto-generate" button fills in. */
-export async function globalMetadata(slug: SeoGlobalSlug, page: { title: string; path: string }): Promise<Metadata> {
+export async function globalMetadata(
+  slug: SeoGlobalSlug,
+  page: { title: string; path: string }
+): Promise<Metadata> {
   await connection()
   const payload = await getPayload({ config })
   const global = await payload.findGlobal({ slug, depth: 1 })

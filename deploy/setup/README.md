@@ -28,13 +28,13 @@ all GitHub config is done in the web UI.
 2. In the **GitHub web UI** → repo → Settings → Secrets and variables → Actions,
    add what the script printed:
 
-   | | name | value |
-   | --- | --- | --- |
-   | Secret | `VPS_HOST` | the VPS IP |
+   |        | name             | value                                 |
+   | ------ | ---------------- | ------------------------------------- |
+   | Secret | `VPS_HOST`       | the VPS IP                            |
    | Secret | `VPS_DEPLOY_KEY` | the printed private key (whole block) |
 
 3. Release: push a branch named for the version — `git switch -c prd-1.0.0 &&
-   git push -u origin prd-1.0.0`. CI builds `ghcr…:1.0.0` and deploys it to the VPS.
+git push -u origin prd-1.0.0`. CI builds `ghcr…:1.0.0` and deploys it to the VPS.
 
 That's it — from now on, pushing a `prd-X.Y.Z` branch builds that version and
 deploys it. Push the same branch again to hot-fix that version line.

@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app
     ports:
-      - "5433:5432"
+      - '5433:5432'
     volumes:
       - payload_site_pg_data:/var/lib/postgresql/data
 

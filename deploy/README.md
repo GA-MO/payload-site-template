@@ -22,7 +22,7 @@ version: `git switch -c prd-1.0.1 && git push -u origin prd-1.0.1`. To fix
 something on that same version during a launch, commit and push to the **same**
 `prd-1.0.1` branch again — each push rebuilds `:1.0.1` and redeploys. The version
 is therefore mutable while you stabilise it; bump to `prd-1.0.2` for the next
-release. Rollback targets are the version *numbers* (see below), not individual
+release. Rollback targets are the version _numbers_ (see below), not individual
 pushes — you roll forward on `1.0.1` until it's healthy, and roll back to `1.0.0`.
 
 **Auth:** the GHCR package is **private**; the VPS holds a `read:packages` PAT
@@ -93,17 +93,17 @@ deploy key, and prints the two values to paste into the GitHub web UI.
 
 Ops run on the VPS (no Mac needed). SSH in and:
 
-| Task | Command |
-| --- | --- |
-| Deploy a version | `ops redeploy 1.0.1` |
-| Roll back (last good) | `ops rollback` |
+| Task                   | Command              |
+| ---------------------- | -------------------- |
+| Deploy a version       | `ops redeploy 1.0.1` |
+| Roll back (last good)  | `ops rollback`       |
 | Roll back to a version | `ops rollback 1.0.0` |
-| Restart | `ops restart` |
-| Logs | `ops logs` |
-| Status | `ops status` |
-| Backup now | `ops backup` |
-| Restore | `ops restore` |
-| Everything | `ops help` |
+| Restart                | `ops restart`        |
+| Logs                   | `ops logs`           |
+| Status                 | `ops status`         |
+| Backup now             | `ops backup`         |
+| Restore                | `ops restore`        |
+| Everything             | `ops help`           |
 
 Normally you release through CI (push a `prd-X.Y.Z` branch); `ops redeploy`/`rollback`
 on the box are for recovery and manual control.
@@ -119,10 +119,11 @@ on the box are for recovery and manual control.
   > only the app image; the host-side scripts (`ops`, `backup.sh`, `restore.sh`,
   > `deploy-trigger`, `docker-compose.yml`, `Caddyfile`) reach the box ONLY via this
   > script. So **any change under `deploy/` must be followed by `sync.sh` to every
-  > live box** (UAT *and* prod) — otherwise the box silently keeps running the old
+  > live box** (UAT _and_ prod) — otherwise the box silently keeps running the old
   > scripts. (The CI build emits a `::warning::` when a push changes `deploy/`, as a
   > reminder.) Syncing the compose file or Caddyfile also needs `ops restart` on the
   > box to take effect; the scripts take effect on next use.
+
 - `build-and-ship.sh <host> <url>` — offline fallback: build the image on your Mac
   and ship it over SSH, for when CI / GHCR is unavailable.
 
@@ -134,11 +135,11 @@ Both the daily cron (03:00) and the pre-deploy snapshot run `backup.sh` into
 **separately** (7 newest each), so a launch day's deploy snapshots never evict the
 daily history:
 
-| | filename | from |
-| --- | --- | --- |
-| daily / manual | `db-<TS>.dump` | cron / `ops backup` |
-| pre-deploy | `db-predeploy-<version>-<TS>.dump` | `ops redeploy` (first deploy of a version) |
-| pre-restore | `db-prerestore-<TS>.dump` | `ops restore` (auto, before it overwrites) |
+|                | filename                           | from                                       |
+| -------------- | ---------------------------------- | ------------------------------------------ |
+| daily / manual | `db-<TS>.dump`                     | cron / `ops backup`                        |
+| pre-deploy     | `db-predeploy-<version>-<TS>.dump` | `ops redeploy` (first deploy of a version) |
+| pre-restore    | `db-prerestore-<TS>.dump`          | `ops restore` (auto, before it overwrites) |
 
 The version in a pre-deploy name says exactly which deploy it is the "before"
 snapshot of — so when a rollback crosses a destructive schema change, restore the

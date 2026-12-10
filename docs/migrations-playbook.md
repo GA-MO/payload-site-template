@@ -20,6 +20,7 @@ treat เป็น sandbox ทิ้งได้                 ข้อมู
 ```
 
 **กฎเหล็ก 3 ข้อ**
+
 1. **push (dev) กับ migrate ห้ามผสมบน DB เดียวกัน** — dev ใช้ push อย่างเดียว, prod ใช้ migration อย่างเดียว
 2. **เครื่องเราเข้า prod ไม่ได้** — `DATABASE_URI` ในเครื่อง = localhost เสมอ ไม่มีคำสั่งใดยิงถึง prod
 3. **หน้าที่เราคือผลิต migration _file_** — มันรันกับ prod ตอน deploy เท่านั้น
@@ -48,24 +49,26 @@ migrate:create               migrate:create แล้ว **hand-edit เติ�
 ```
 
 **Definition of done ของ schema change** = ก่อนเปิด PR รัน:
+
 ```bash
 git diff --name-only main -- src/collections src/globals src/blocks
 ```
+
 ถ้ามีไฟล์ขึ้นมา → PR นี้ **ต้อง** มีไฟล์ใน `src/migrations/` ด้วย (schema + migration ไปด้วยกันใน PR เดียว)
 
 ---
 
 ## 2. ตารางตัดสินใจ: ต้อง backfill ไหม?
 
-| การเปลี่ยน | destructive? | ต้อง backfill? | gate (`check:migrations`) |
-|---|---|---|---|
-| เพิ่ม collection / table ใหม่ | ไม่ | ไม่ | ผ่าน |
-| เพิ่ม field nullable | ไม่ | ไม่ | ผ่าน |
-| เพิ่ม field `required` (NOT NULL) บน table ที่มีข้อมูล | ⚠️ | **ใช่** (ใส่ default หรือ backfill ไม่งั้น migration error ตอนรัน) | ผ่าน (ไม่มี DROP) แต่จะ **fail ตอน apply** |
-| rename field | ✅ | **ใช่** | FAIL (DROP COLUMN) |
-| เปลี่ยน type ของ field | ✅ | **ใช่** | อาจ FAIL |
-| `array` → `upload hasMany` (และ restructure อื่น) | ✅ | **ใช่ (บางส่วน)** + ยอมรับ loss | FAIL (DROP TABLE) |
-| ลบ field ที่ "ทิ้งได้จริง" | ✅ | ไม่ (ack) | FAIL จนกว่าจะใส่ ack |
+| การเปลี่ยน                                        | destructive? | ต้อง backfill?                                               | gate (`check:migrations`)              |
+| ----------------------------------------------- | ------------ | ----------------------------------------------------------- | -------------------------------------- |
+| เพิ่ม collection / table ใหม่                      | ไม่           | ไม่                                                          | ผ่าน                                    |
+| เพิ่ม field nullable                              | ไม่           | ไม่                                                          | ผ่าน                                    |
+| เพิ่ม field `required` (NOT NULL) บน table ที่มีข้อมูล | ⚠️           | **ใช่** (ใส่ default หรือ backfill ไม่งั้น migration error ตอนรัน) | ผ่าน (ไม่มี DROP) แต่จะ **fail ตอน apply** |
+| rename field                                    | ✅           | **ใช่**                                                      | FAIL (DROP COLUMN)                     |
+| เปลี่ยน type ของ field                            | ✅           | **ใช่**                                                      | อาจ FAIL                               |
+| `array` → `upload hasMany` (และ restructure อื่น) | ✅           | **ใช่ (บางส่วน)** + ยอมรับ loss                                | FAIL (DROP TABLE)                      |
+| ลบ field ที่ "ทิ้งได้จริง"                            | ✅           | ไม่ (ack)                                                    | FAIL จนกว่าจะใส่ ack                     |
 
 > **สำคัญ:** "ต้อง backfill ไหม" ตอบได้จาก **migration files ที่ commit แล้ว** (ไฟล์พวกนั้น = โครง prod) ไม่ต้องเปิด prod ดู
 > แต่ migration **บอก data shape ไม่ได้** (NULL จริง, ค่าซ้ำ, จำนวนแถว) → field free-form ต้อง verify backfill กับ prod copy ที่ restore มา
@@ -83,7 +86,7 @@ npm run build                         # = check:migrations && next build
 # migrate / migrate:down ไม่มี npm script — เรียกผ่าน payload โดยตรง (ดู §7, §8)
 ```
 
-> *\*Gotcha:* `migrate:create` บน dev **boot Payload → push พ่วงด้วย** ก่อนเขียนไฟล์ → dev DB จะถูก sync ตาม config ปัจจุบัน ไม่ใช่คำสั่ง "อ่านอย่างเดียว"
+> _\*Gotcha:_ `migrate:create` บน dev **boot Payload → push พ่วงด้วย** ก่อนเขียนไฟล์ → dev DB จะถูก sync ตาม config ปัจจุบัน ไม่ใช่คำสั่ง "อ่านอย่างเดียว"
 
 ---
 
@@ -140,6 +143,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
 6. npm run check:migrations   → ✓ ผ่าน
 7. commit ไฟล์ migration + config ใน PR เดียว
 ```
+
 จบ — ไม่มี data เสี่ยง
 
 ---
@@ -151,6 +155,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
 ปัญหา: auto-gen จะออก `ADD COLUMN "status" varchar NOT NULL;` → **รันบน prod ที่มีแถวอยู่แล้วจะ error** (แถวเก่าไม่มีค่า)
 
 วิธีที่ถูก — hand-edit ให้เพิ่มแบบ nullable + backfill + ค่อยบังคับ NOT NULL:
+
 ```ts
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`ALTER TABLE "playground" ADD COLUMN "status" varchar;`)
@@ -158,6 +163,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`ALTER TABLE "playground" ALTER COLUMN "status" SET NOT NULL;`)
 }
 ```
+
 ```
 1-3. เหมือน Case A
 4. migrate:create -- add_playground_status
@@ -178,20 +184,23 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 วิธี zero-downtime = แยก 2 deploy:
 
 **Deploy 1 — EXPAND (additive, ไม่มี downtime):**
+
 ```ts
 // migration: pg_expand
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`ALTER TABLE "playground" ADD COLUMN "summary" varchar;`)
-  await db.execute(sql`UPDATE "playground" SET "summary" = "note";`)   // backfill, เก็บ note ไว้
+  await db.execute(sql`UPDATE "playground" SET "summary" = "note";`) // backfill, เก็บ note ไว้
 }
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`ALTER TABLE "playground" DROP COLUMN "summary";`)
 }
 ```
+
 → ตอนนี้ `note` + `summary` อยู่ด้วยกัน ทั้งคู่มีข้อมูล: app เก่า (อ่าน note) + ใหม่ (อ่าน summary) รันพร้อมกันได้
 → แก้โค้ดแอปให้ใช้ `summary` แล้ว ship
 
 **Deploy 2 — CONTRACT (หลังมั่นใจว่าไม่มีโค้ดอ่าน note แล้ว):**
+
 ```ts
 // migration: pg_contract
 // reviewed-destructive: note ถูก backfill เข้า summary ใน pg_expand แล้ว ไม่มีโค้ดอ่าน note → drop ปลอดภัย
@@ -204,11 +213,13 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`UPDATE "playground" SET "note" = "summary";`)
 }
 ```
+
 ```
 Deploy 1: hand-write pg_expand → check:migrations ✓ (additive) → commit → deploy
 (แก้โค้ดแอปให้อ่าน summary → deploy)
 Deploy 2: hand-write pg_contract + ack → check:migrations ✓ → commit → deploy
 ```
+
 ถ้าจะทำทีเดียวแบบ atomic (ยอมรับ downtime window สั้นๆ): รวม ADD+UPDATE+DROP ใน up() เดียว + ใส่ ack
 
 ---
@@ -218,6 +229,7 @@ Deploy 2: hand-write pg_contract + ack → check:migrations ✓ → commit → d
 ตัวอย่าง: field `gallery` จาก `array [{ image, caption }]` → `upload hasMany`
 
 โครงตารางจริงที่ Payload ใช้ (รู้จากการซ้อม):
+
 - array → ตารางลูก **`playground_gallery`**: `_order, _parent_id, id varchar, image_id→media, caption`
 - upload hasMany → ตาราง **`playground_rels`**: `id, order, parent_id, path, media_id→media` (ไม่มีที่เก็บ caption!)
 
@@ -240,6 +252,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   // + FK/index ตามที่ Payload คาดหวัง (ดู up() ของ migrate:create รอบ additive เป็น reference)
 }
 ```
+
 ```
 1. แก้ config: gallery เป็น { type: 'upload', relationTo: 'media', hasMany: true }
 2. generate:types
@@ -263,6 +276,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`ALTER TABLE "playground" DROP COLUMN "note";`)
 }
 ```
+
 ```
 1-4. แก้ config (ลบ field) → generate:types → migrate:create -- drop_playground_note
 5. check:migrations → FAIL
@@ -270,6 +284,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 7. ใส่ comment บนไฟล์: // reviewed-destructive: note ไม่มี consumer ค่าทิ้งได้
 8. check:migrations → ✓
 ```
+
 > **อย่าใส่ ack เพื่อปิดปาก gate** — ใส่ต่อเมื่อข้อมูลถูกจัดการจริง (backfill แล้ว หรือพิสูจน์ว่าว่าง/ใหม่/ทิ้งได้)
 
 ---
@@ -314,6 +329,7 @@ docker exec payload_site_postgres psql -U app -d app -c "DROP DATABASE IF EXISTS
 ```bash
 node --env-file=.env --import tsx node_modules/.bin/payload migrate:down   # ย้อน batch ล่าสุด
 ```
+
 - `migrate:down` รัน `down()` ของ **batch ล่าสุด** (1 `migrate` run = 1 batch; ถ้าหลาย migration อยู่ batch เดียวจะย้อนหมด)
 - `down()` ต้อง **backfill ย้อนทาง** เอง ไม่ใช่แค่ย้อน schema (ดู Case C/down)
 - **บน prod ระวัง:** เป็นการแก้ schema ย้อน + ถ้า source data หายไปแล้ว down() กู้ไม่ได้ → backup ก่อนเสมอ
@@ -334,6 +350,7 @@ node --env-file=.env --import tsx node_modules/.bin/payload migrate:down   # ย
 ---
 
 ## อ้างอิง
+
 - กฎเต็ม: [`AGENTS.md`](../AGENTS.md) → "Database & schema changes" + "Production database — hard rules"
 - gate: [`scripts/check-migrations.ts`](../scripts/check-migrations.ts)
 - prod guard: [`scripts/lib/assert-local-db.ts`](../scripts/lib/assert-local-db.ts)

@@ -17,14 +17,18 @@ export function smtpSettings(env: SmtpEnv): SmtpSettings | null {
 
   const from = env.EMAIL_FROM?.trim()
   if (!from || !/^[^\s@]+@[^\s@]+$/.test(from)) {
-    throw new Error(`SMTP_HOST is set, so EMAIL_FROM must be the sender address (e.g. no-reply@example.com), got "${env.EMAIL_FROM ?? ''}".`)
+    throw new Error(
+      `SMTP_HOST is set, so EMAIL_FROM must be the sender address (e.g. no-reply@example.com), got "${env.EMAIL_FROM ?? ''}".`
+    )
   }
 
   const port = parsePort(env.SMTP_PORT)
   const user = env.SMTP_USER?.trim()
   const pass = env.SMTP_PASSWORD
   if (user && !pass) {
-    throw new Error('SMTP_USER is set but SMTP_PASSWORD is empty. Set both, or unset SMTP_USER for an IP-authenticated relay.')
+    throw new Error(
+      'SMTP_USER is set but SMTP_PASSWORD is empty. Set both, or unset SMTP_USER for an IP-authenticated relay.'
+    )
   }
 
   return {

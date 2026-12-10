@@ -27,9 +27,9 @@ export const PlainText: Story = {
 export const InParagraph: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <p className="max-w-md text-lg text-typo-primary">
-      We build brands with intent. <TextLink href="#">Read our philosophy</TextLink> or{' '}
-      <TextLink href="#">get in touch</TextLink> to start a project.
+    <p className='text-typo-primary max-w-md text-lg'>
+      We build brands with intent. <TextLink href='#'>Read our philosophy</TextLink> or{' '}
+      <TextLink href='#'>get in touch</TextLink> to start a project.
     </p>
   )
 }

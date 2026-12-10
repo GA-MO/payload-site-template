@@ -12,7 +12,11 @@ const scriptPath = join(repoRoot, 'scripts', 'check-migrations.ts')
 // Run check-migrations.ts against a temporary src/migrations directory by
 // staging a sandbox dir, dropping fixture migrations into it, then invoking
 // the script with cwd pointing at the sandbox.
-function runCheck(migrationFiles: Record<string, string>): { code: number; stdout: string; stderr: string } {
+function runCheck(migrationFiles: Record<string, string>): {
+  code: number
+  stdout: string
+  stderr: string
+} {
   const sandbox = mkdtempSync(join(tmpdir(), 'check-mig-'))
   try {
     const migDir = join(sandbox, 'src', 'migrations')
@@ -30,11 +34,15 @@ function runCheck(migrationFiles: Record<string, string>): { code: number; stdou
     symlinkSync(join(repoRoot, 'node_modules'), join(sandbox, 'node_modules'), 'dir')
 
     try {
-      const stdout = execFileSync('node', ['--import', 'tsx', join(scriptDir, 'check-migrations.ts')], {
-        cwd: sandbox,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
+      const stdout = execFileSync(
+        'node',
+        ['--import', 'tsx', join(scriptDir, 'check-migrations.ts')],
+        {
+          cwd: sandbox,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe']
+        }
+      )
       return { code: 0, stdout, stderr: '' }
     } catch (err) {
       const e = err as { status?: number; stdout?: string; stderr?: string }
@@ -98,7 +106,7 @@ describe('check:migrations', () => {
   })
 
   it('ignores index.ts even if it looks destructive', () => {
-    const result = runCheck({ 'index.ts': "export const migrations = [] // DROP TABLE noise\n" })
+    const result = runCheck({ 'index.ts': 'export const migrations = [] // DROP TABLE noise\n' })
     expect(result.code).toBe(0)
   })
 })

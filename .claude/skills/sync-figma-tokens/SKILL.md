@@ -19,6 +19,7 @@ description: Pull Figma variables (color, spacing, type) for the project's Figma
 ## Future automation
 
 `scripts/sync-figma-tokens.ts` will:
+
 - Read the Figma file URL from the `## Project:` section of `AGENTS.md` (single source of truth).
 - Call the Figma MCP `get_variable_defs` and `get_design_context` tools.
 - Transform variables → `@theme` CSS custom properties.

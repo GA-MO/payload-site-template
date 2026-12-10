@@ -28,4 +28,3 @@ export const MOTION = {
 // Each stage starts one step after the previous — a beat, not a full stop — so
 // the cluster plays as one connected run. Stage N delay = SEQUENCE_STEP * N.
 export const SEQUENCE_STEP = 0.16
-
