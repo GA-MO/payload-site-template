@@ -1,20 +1,37 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { claudeMemoryDir, projectRoot } from '../../.claude/skills/new-payload-site/memory-dir'
 
 const HOME = '/Users/me'
 const memory = (dir: string) => `${HOME}/.claude/projects/${dir}/memory`
 
+const scratchDirs: string[] = []
+const scratch = () => {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'memory-dir-')))
+  scratchDirs.push(dir)
+  return dir
+}
+afterAll(() => scratchDirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+
+const isolatedEnv = {
+  ...process.env,
+  GIT_DIR: undefined,
+  GIT_WORK_TREE: undefined,
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_CEILING_DIRECTORIES: realpathSync(tmpdir())
+}
+process.env.GIT_CEILING_DIRECTORIES = isolatedEnv.GIT_CEILING_DIRECTORIES
+
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], {
     cwd,
+    env: isolatedEnv,
     stdio: 'ignore'
   })
-
-const scratch = () => realpathSync(mkdtempSync(path.join(tmpdir(), 'memory-dir-')))
 
 describe('claudeMemoryDir', () => {
   it('turns each slash into a dash', () => {
@@ -70,5 +87,12 @@ describe('projectRoot', () => {
     const worktree = path.join(repo, '.claude', 'worktrees', 'gamo-x')
     git(repo, 'worktree', 'add', '-b', 'gamo/x', worktree)
     expect(projectRoot(worktree)).toBe(repo)
+  })
+
+  it('is the checkout, not the git dir, when the git dir lives elsewhere', () => {
+    const base = scratch()
+    const site = path.join(base, 'site')
+    git(base, 'init', '--separate-git-dir', path.join(base, 'site.git'), site)
+    expect(projectRoot(site)).toBe(site)
   })
 })

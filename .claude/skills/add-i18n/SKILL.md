@@ -132,6 +132,7 @@ Copy `templates/LocaleSwitcher.tsx` → `src/components/LocaleSwitcher.tsx`. Don
 - `src/i18n/messages/<locale>.json` holds UI strings — keep keys identical across all locale files.
 - Mark localized Payload fields with `localized: true`. The schema changes — `push` will pick it up.
 - Pages receive `params.locale`. Forward it to every `payload.find({ locale })` call.
+- A page global's metadata: `findGlobal({ slug, locale })` and pass its `meta` to `pageMetadata`, as `[locale]/page.tsx` does. `globalMetadata` reads only the default locale's SEO tab.
 - Use `useTranslations('namespace')` in components for UI strings.
 - The next-intl proxy (`src/proxy.ts`) excludes `/api` and `/admin` from rewriting; never put public pages under those paths.
 ```
