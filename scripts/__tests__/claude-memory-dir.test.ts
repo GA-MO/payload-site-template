@@ -1,8 +1,20 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { claudeMemoryDir } from '../../.claude/skills/new-payload-site/memory-dir'
+import { claudeMemoryDir, projectRoot } from '../../.claude/skills/new-payload-site/memory-dir'
 
 const HOME = '/Users/me'
 const memory = (dir: string) => `${HOME}/.claude/projects/${dir}/memory`
+
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], {
+    cwd,
+    stdio: 'ignore'
+  })
+
+const scratch = () => realpathSync(mkdtempSync(path.join(tmpdir(), 'memory-dir-')))
 
 describe('claudeMemoryDir', () => {
   it('turns each slash into a dash', () => {
@@ -11,10 +23,8 @@ describe('claudeMemoryDir', () => {
     )
   })
 
-  it('turns a dot into a dash, as Claude Code names a .claude worktree', () => {
-    expect(claudeMemoryDir('/Users/me/site/.claude/worktrees/gamo-x', HOME)).toBe(
-      memory('-Users-me-site--claude-worktrees-gamo-x')
-    )
+  it('turns each dot into a dash', () => {
+    expect(claudeMemoryDir('/Users/me/acme.co.th', HOME)).toBe(memory('-Users-me-acme-co-th'))
   })
 
   it('turns underscores, spaces and other punctuation into dashes', () => {
@@ -37,5 +47,28 @@ describe('claudeMemoryDir', () => {
 
   it('rejects an empty path', () => {
     expect(() => claudeMemoryDir('', HOME)).toThrow(/absolute/)
+  })
+})
+
+describe('projectRoot', () => {
+  it('is the directory itself outside a git repo', () => {
+    const dir = scratch()
+    expect(projectRoot(dir)).toBe(dir)
+  })
+
+  it('is the repo root from a subdirectory', () => {
+    const repo = scratch()
+    git(repo, 'init')
+    mkdirSync(path.join(repo, 'src', 'app'), { recursive: true })
+    expect(projectRoot(path.join(repo, 'src', 'app'))).toBe(repo)
+  })
+
+  it('is the main checkout from a .claude worktree, which shares its memory', () => {
+    const repo = scratch()
+    git(repo, 'init')
+    git(repo, 'commit', '--allow-empty', '-m', 'init')
+    const worktree = path.join(repo, '.claude', 'worktrees', 'gamo-x')
+    git(repo, 'worktree', 'add', '-b', 'gamo/x', worktree)
+    expect(projectRoot(worktree)).toBe(repo)
   })
 })

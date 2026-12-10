@@ -45,7 +45,7 @@ Derive the **Display Name** from the kebab-case slug by Title-Casing each word (
 
 ## 4. Save project memory
 
-Get the memory dir from the script, never by hand: Claude Code turns every character of cwd outside `[A-Za-z0-9]` into `-`, dots included, so `/x/.claude/y` becomes `-x--claude-y`.
+Get the memory dir from the script, never by hand. Claude Code keys memory on the main checkout of the git repo (every worktree and subdirectory shares it), or on cwd outside git, and turns every character outside `[A-Za-z0-9]` into `-`, dots included, so `/x/acme.co.th` becomes `-x-acme-co-th`.
 
 ```bash
 node .claude/skills/new-payload-site/memory-dir.ts   # node 22.18+ runs .ts directly, before bun install
