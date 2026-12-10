@@ -18,7 +18,11 @@ const nextConfig: NextConfig = {
   },
   // Payload already emits sized WebP q85 renditions (src/collections/Media.ts);
   // /_next/image would re-encode them a second time and visibly soften them.
-  images: { unoptimized: true }
+  images: { unoptimized: true },
+  // AGENTS.md is hand-curated and already opens with the same docs pointer;
+  // without these `next dev` appends two managed blocks to it on every run.
+  agentRules: false,
+  experimental: { agentUpgrade: false }
 }
 
 export default withPayload(nextConfig)
