@@ -3,16 +3,17 @@
 #   1. degit a fresh checkout into a temp dir
 #   2. start Postgres
 #   3. install, generate types, build (runs check:migrations gate)
-#   4. boot dev server, curl / and /admin
+#   4. boot the production server, curl / and /admin
 #
 # Run from the template repo root: `bash scripts/test-template.sh`
-# Requires: docker, node 20+, npm, curl.
+# Requires: docker, bun, node (see engines in package.json), curl.
+# SMOKE_PORT overrides the server port (default 3100).
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SANDBOX="$(mktemp -d -t payload-site-smoke-XXXX)"
-PORT=3100  # avoid colliding with a running local dev server
+PORT="${SMOKE_PORT:-3100}"  # avoid colliding with a running local dev server
 
 cleanup() {
   echo "→ cleanup"
@@ -46,17 +47,17 @@ for _ in {1..30}; do
   sleep 1
 done
 
-echo "→ npm install"
-npm install --no-audit --no-fund
+echo "→ bun install --frozen-lockfile"
+bun install --frozen-lockfile
 
 echo "→ payload generate:types"
-npm run payload -- generate:types
+bun run payload generate:types
 
-echo "→ npm run build (check:migrations → generate:importmap → next build)"
-npm run build
+echo "→ bun run build (check:migrations → generate:importmap → next build)"
+bun run build
 
-echo "→ npm run start (background)"
-PORT="$PORT" npm run start &
+echo "→ next start (background)"
+./node_modules/.bin/next start -p "$PORT" &
 DEV_PID=$!
 
 echo "→ wait for server"
