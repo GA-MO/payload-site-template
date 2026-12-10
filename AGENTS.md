@@ -39,6 +39,7 @@ Adding a component: feature-scoped → `src/components/<feature>/`. Reusable pri
 - **Motion** through `@/lib/motion` (`MOTION`, `SEQUENCE_STEP`). Tune the whole site's feel from one file.
 - **`dayjs`** from `@/lib/dayjs` (preconfigured).
 - **Types**: import collection types from `@/payload-types`.
+- **`docs/design.md`** changes in the same commit as any change to a flow, an entity (collection, global, block), or a boundary (endpoint, integration, access rule).
 
 ### Figma → code workflow
 
@@ -68,10 +69,10 @@ DB is `postgresAdapter`. Local dev uses Drizzle **`push`** (auto-sync) — this 
 - **A destructive change (e.g. `array` → `upload hasMany`) makes `push` drop the old table.** Existing rows in that field are lost — plan a re-seed, don't expect data to carry over.
 - **Push hangs with no output = it's waiting on the interactive data-loss confirm** (or a slow network fetch in a seed). It is not frozen; it has no TTY.
 - **A structural change (rename/restructure a field, change select options) makes `push` AND `migrate:create` show a TTY-only "create or rename?" prompt** — Drizzle can't tell a renamed object from a dropped+created one. Two ways through, by intent:
-  - *Keep the data (a true rename):* run the command in a real terminal and pick the matching `~ rename` option.
-  - *Sandbox data you'll re-seed (the usual case):* drop the stale objects first so only "create" remains and no prompt fires. After dropping a table, its Postgres `enum`/composite types linger and still trigger the prompt — drop those too (`DROP TYPE IF EXISTS enum_<table>_<field> CASCADE`), then `push`, then re-seed.
+  - _Keep the data (a true rename):_ run the command in a real terminal and pick the matching `~ rename` option.
+  - _Sandbox data you'll re-seed (the usual case):_ drop the stale objects first so only "create" remains and no prompt fires. After dropping a table, its Postgres `enum`/composite types linger and still trigger the prompt — drop those too (`DROP TYPE IF EXISTS enum_<table>_<field> CASCADE`), then `push`, then re-seed.
 - **No undeployed migration is precious.** If `migrate:create` hits the rename prompt and nothing has shipped to prod yet, the clean escape is to delete every file in `src/migrations/` (keep a stub `index.ts` exporting `export const migrations = []` so the config still imports) and regenerate one fresh `initial` — it diffs against empty, so it's all "create" with no prompt.
-- **Don't create a migration for every save — it's a ship checkpoint, not a per-change step.** While iterating, let `push` sync dev freely. Create the migration **once, when the feature is stable / about to merge or deploy**: `npm run migrate:create -- <name>` diffs the *net* schema against the DB and writes files to `src/migrations/` (commit them). This only writes files — it does NOT touch the dev DB. Prod runs them via `prodMigrations` in `payload.config.ts` — they apply automatically when the app boots on deploy.
+- **Don't create a migration for every save — it's a ship checkpoint, not a per-change step.** While iterating, let `push` sync dev freely. Create the migration **once, when the feature is stable / about to merge or deploy**: `npm run migrate:create -- <name>` diffs the _net_ schema against the DB and writes files to `src/migrations/` (commit them). This only writes files — it does NOT touch the dev DB. Prod runs them via `prodMigrations` in `payload.config.ts` — they apply automatically when the app boots on deploy.
 - **A migration that's been committed/deployed is immutable** — never edit it; create a new one for the next change.
 - **The migration ships in the same PR as the schema change.** Before opening it, run `git diff --name-only main -- src/collections src/globals src/blocks`; if that lists anything, the branch must also add a `src/migrations/` file.
 
