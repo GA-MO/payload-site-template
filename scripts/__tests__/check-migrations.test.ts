@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, cpSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, cpSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 const repoRoot = join(fileURLToPath(import.meta.url), '..', '..', '..')
 const scriptPath = join(repoRoot, 'scripts', 'check-migrations.ts')
@@ -25,6 +25,9 @@ function runCheck(migrationFiles: Record<string, string>): { code: number; stdou
     const scriptDir = join(sandbox, 'scripts')
     mkdirSync(scriptDir, { recursive: true })
     cpSync(scriptPath, join(scriptDir, 'check-migrations.ts'))
+    // `node --import tsx` resolves `tsx` from the child's cwd, which is the
+    // sandbox — link the repo's modules in or every run dies on ERR_MODULE_NOT_FOUND.
+    symlinkSync(join(repoRoot, 'node_modules'), join(sandbox, 'node_modules'), 'dir')
 
     try {
       const stdout = execFileSync('node', ['--import', 'tsx', join(scriptDir, 'check-migrations.ts')], {

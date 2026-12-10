@@ -1,0 +1,87 @@
+name: Build & deploy UAT
+
+# Push the `uat` branch → build ghcr.io/<owner>/app-uat:uat-<sha> (+ moving :uat)
+# → deploy to the UAT box. UAT always reflects the latest `uat` branch. Separate from
+# prod (deploy.yml / prd-X.Y.Z → app): own image package, own host, own deploy key.
+#
+# One-time: make the ghcr `app-uat` package public OR keep the VPS's read:packages
+# login (setup-on-vps.sh sets one up).
+
+on:
+  push:
+    branches: [uat]
+  workflow_dispatch:
+
+# Never let two deploys race onto the same box — queue rather than cancel: a run
+# cancelled mid-migration can leave the database half-applied.
+concurrency:
+  group: deploy-uat
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/ga-mo/app-uat
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # need history to diff this push for deploy/ changes
+
+      - id: sha
+        run: echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Host scripts (ops/backup.sh/restore.sh/compose/Caddyfile) ship ONLY via
+      # deploy/sync.sh, not the image — remind the operator when they drift.
+      - name: Notice if deploy/ host scripts changed
+        run: |
+          before='${{ github.event.before }}'
+          case "$before" in '' | 0000000000000000000000000000000000000000)
+            before="$(git rev-parse HEAD~1 2>/dev/null || true)" ;;
+          esac
+          if [ -n "$before" ] && ! git diff --quiet "$before" "$GITHUB_SHA" -- deploy/ 2>/dev/null; then
+            echo "::warning title=Sync deploy scripts::deploy/ changed in this push, but CI ships only the app image. Run ./deploy/sync.sh <uat-host> app-uat to update the box's host scripts."
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          # Site URL is runtime (SERVER_URL in the UAT box .env), image is domain-agnostic.
+          tags: |
+            ${{ env.IMAGE }}:uat-${{ steps.sha.outputs.sha }}
+            ${{ env.IMAGE }}:uat
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Deploy the build we just pushed. UAT_DEPLOY_KEY is restricted: its forced command
+  # (deploy-trigger) validates the ref before `ops redeploy <ref>`, so a leaked key can
+  # only deploy a validly-named build.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy uat-${{ needs.build.outputs.sha }} to the UAT box over SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.UAT_DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            "root@${{ secrets.UAT_HOST }}" "uat-${{ needs.build.outputs.sha }}"

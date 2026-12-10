@@ -1,7 +1,11 @@
 import type { MetadataRoute } from 'next'
+import { connection } from 'next/server'
+import { siteUrl } from '@/lib/site'
 
-const BASE = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
-
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: BASE, lastModified: new Date() }]
+// Add a collection's documents by querying Payload here — keeping the
+// `await connection()` above it, so new docs appear on every crawl without a
+// redeploy and `next build` never needs the database.
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection()
+  return [{ url: siteUrl(), lastModified: new Date() }]
 }

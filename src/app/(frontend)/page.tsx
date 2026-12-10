@@ -1,7 +1,13 @@
 import { Appear } from '@/components/Appear'
 import { Button } from '@/components/Button'
 import { TextReveal } from '@/components/TextReveal'
+import { globalMetadata } from '@/lib/metadata'
 import { SEQUENCE_STEP } from '@/lib/motion'
+import { SITE_TITLE } from '@/lib/site'
+
+export function generateMetadata() {
+  return globalMetadata('home-page', { title: SITE_TITLE, path: '/' })
+}
 
 export default async function Home() {
   return (

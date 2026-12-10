@@ -7,10 +7,10 @@ import config from '../src/payload.config'
 import { assertLocalDb } from './lib/assert-local-db'
 
 // Re-feeds every existing image through Payload so the current upload settings
-// (resize to 1920 + WebP) apply to files uploaded before those settings existed.
-// Payload deletes the old original + size variants as it writes the new ones.
-// Note: this permanently downscales originals to 1920px — fine, since the site
-// never serves anything larger. Video is left untouched.
+// (cap at 2560 + WebP q85, see src/collections/Media.ts) apply to files uploaded
+// before those settings existed. Payload deletes the old original + size variants
+// as it writes the new ones. Each run is another lossy pass over an already-WebP
+// original, so run it once per settings change, not routinely. Video is untouched.
 const MEDIA_DIR = path.join(process.cwd(), 'media')
 
 async function main() {

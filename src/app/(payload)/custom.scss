@@ -413,3 +413,14 @@
     border-top: 1px solid var(--theme-elevation-100);
   }
 }
+
+/* A drawer whose content never mounted — the "Choose from existing" list drawer
+   after its render-list server call stalls or fails on a slow link — leaves the
+   modal container open and empty. @faceless-ui/modal styles an open container as
+   `position: fixed; inset: 0; pointer-events: all; z-index: 9999`, so that ghost
+   is a full-screen invisible sheet that swallows every click with nothing to
+   close. Empty means there is no modal to interact with: let clicks through.
+   `:empty` stops matching the moment a drawer mounts, so real drawers stay usable. */
+.payload__modal-container:empty {
+  pointer-events: none;
+}

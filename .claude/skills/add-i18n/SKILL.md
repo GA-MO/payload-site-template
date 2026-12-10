@@ -77,7 +77,7 @@ import { th } from '@payloadcms/translations/languages/th'
 // add one line per locale that has a Payload language pack
 ```
 
-`i18n` is a **top-level** option in `buildConfig` — NOT inside `admin`. Putting it under `admin` is invalid in Payload 3.85 and TS-fails the build. Inside `buildConfig({ … })`, after the `globals: []` line, add **both**:
+`i18n` is a **top-level** option in `buildConfig` — NOT inside `admin`. Putting it under `admin` is invalid in Payload 3.85 and TS-fails the build. Inside `buildConfig({ … })`, after the `globals: [...]` line, add **both**:
 
 ```ts
 i18n: { supportedLanguages: { en, th } },

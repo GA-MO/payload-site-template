@@ -19,6 +19,9 @@ COPY . .
 # Payload config asserts a secret at build time; the real one is injected at
 # runtime by the deploy platform, so a throwaway value is fine here.
 ENV PAYLOAD_SECRET=build-time-placeholder
+# No site-URL build arg on purpose: the public origin is read from SERVER_URL at
+# request time (src/lib/site.ts), so one image serves any domain and changing the
+# domain is an env change, not a rebuild.
 RUN bun scripts/check-migrations.ts \
   && bunx --bun payload generate:types \
   && bunx --bun payload generate:importmap \
@@ -33,6 +36,9 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=builder --chown=bun:bun /app/.next/standalone ./
 COPY --from=builder --chown=bun:bun /app/.next/static ./.next/static
 COPY --from=builder --chown=bun:bun /app/public ./public
+# The admin Manual view reads docs/cms-manual from process.cwd() at runtime
+# (src/lib/manual.ts), which Next's tracer can't see, so standalone omits it.
+COPY --from=builder --chown=bun:bun /app/docs/cms-manual ./docs/cms-manual
 
 # Uploads — mount a persistent volume at /app/media so they survive redeploys.
 RUN mkdir -p /app/media && chown bun:bun /app/media

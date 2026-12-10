@@ -1,0 +1,12 @@
+# Domain comes from the single SITE_DOMAIN var in the box .env (compose passes it
+# into this container). Caddy auto-provisions a Let's Encrypt cert on first request,
+# so the DNS A record must already point at the VPS; keep ports 80+443 open. This
+# file is domain-agnostic — change the domain by editing SITE_DOMAIN, not here.
+{$SITE_DOMAIN} {
+	reverse_proxy app:3000
+
+	# Payload caps uploads at 20MB; give the proxy a little headroom.
+	request_body {
+		max_size 25MB
+	}
+}

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Restricted CI entrypoint. The deploy key's forced command runs this (set in
+# setup-on-vps.sh's authorized_keys). It reads the ref the client asked to deploy
+# (SSH_ORIGINAL_COMMAND), validates its FORMAT, and hands it to ops — the key can do
+# nothing else: no shell, no other command, no arbitrary image. Shipped by sync.sh.
+# Accepts a prod release `X.Y.Z` or an env build `<env>-<sha>` (e.g. uat-a1b2c3d). A
+# ref naming the wrong package just fails to pull, so allowing both on every box is safe.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+ref="${SSH_ORIGINAL_COMMAND:-}"
+[[ "$ref" =~ ^([0-9]+\.[0-9]+\.[0-9]+|[a-z]+-[0-9a-f]{7,40})$ ]] \
+  || { echo "refusing: '$ref' is not X.Y.Z or <env>-<sha>" >&2; exit 1; }
+exec ./ops redeploy "$ref"
