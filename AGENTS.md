@@ -76,6 +76,7 @@ Adding a component: feature-scoped → `src/components/<feature>/`. Reusable pri
 - **Motion** through `@/lib/motion` (`MOTION`, `SEQUENCE_STEP`), never a hand-rolled duration in a component. Tune the whole site's feel from one file.
 - **Ordering**: collections ordered by hand use Payload's native `orderable: true` (drag-and-drop, fractional `_order`); sort those queries by `'_order'`. Never add a `displayOrder` number field.
 - **`dayjs`** from `@/lib/dayjs` (preconfigured). **Types** from `@/payload-types`. **Site identity + origin** from `@/lib/site`.
+- **`docs/design.md`** changes in the same commit as any change to a flow, an entity (collection, global, block), or a boundary (endpoint, integration, access rule).
 
 ### Figma → code workflow
 
