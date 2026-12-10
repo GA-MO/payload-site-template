@@ -45,7 +45,11 @@ Derive the **Display Name** from the kebab-case slug by Title-Casing each word (
 
 ## 4. Save project memory
 
-The memory path is derived from cwd by replacing `/` with `-`. Example: cwd `/Users/sbpdigital/Development/klong` → memory dir `~/.claude/projects/-Users-sbpdigital-Development-klong/memory/`.
+Get the memory dir from the script, never by hand: Claude Code turns every character of cwd outside `[A-Za-z0-9]` into `-`, dots included, so `/x/.claude/y` becomes `-x--claude-y`.
+
+```bash
+node .claude/skills/new-payload-site/memory-dir.ts   # node 22.18+ runs .ts directly, before bun install
+```
 
 Write **two** files there:
 
