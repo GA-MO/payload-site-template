@@ -2,7 +2,15 @@ import { useTranslations } from 'next-intl'
 import { Appear } from '@/components/Appear'
 import { Button } from '@/components/Button'
 import { TextReveal } from '@/components/TextReveal'
+import { getPathname } from '@/i18n/navigation'
+import { globalMetadata } from '@/lib/metadata'
 import { SEQUENCE_STEP } from '@/lib/motion'
+import { SITE_TITLE } from '@/lib/site'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params
+  return globalMetadata('home-page', { title: SITE_TITLE, path: getPathname({ href: '/', locale }) })
+}
 
 export default function Home() {
   const t = useTranslations('home')

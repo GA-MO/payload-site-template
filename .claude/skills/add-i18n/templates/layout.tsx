@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { connection } from 'next/server'
 import { Inter } from 'next/font/google'
 import { NextIntlClientProvider } from 'next-intl'
 import { notFound } from 'next/navigation'
@@ -7,6 +8,7 @@ import 'lenis/dist/lenis.css'
 import '../globals.css'
 import { LenisProvider } from '@/components/providers/LenisProvider'
 import { LOCALES, type Locale } from '@/i18n/config'
+import { SITE_DESCRIPTION, SITE_TITLE, siteUrl } from '@/lib/site'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -14,14 +16,22 @@ const inter = Inter({
   display: 'swap'
 })
 
-const SITE_URL = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
-const SITE_TITLE = 'Payload Site Template'
-const SITE_DESCRIPTION = 'A Figma + Payload + Next.js starter.'
-
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: SITE_TITLE,
-  description: SITE_DESCRIPTION
+// metadataBase comes from the runtime SERVER_URL, so it is resolved behind
+// `await connection()` instead of in a static `metadata` export.
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    openGraph: {
+      type: 'website',
+      url: '/',
+      siteName: SITE_TITLE,
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION
+    }
+  }
 }
 
 export function generateStaticParams() {

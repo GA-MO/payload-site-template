@@ -39,6 +39,7 @@ Read each template in `.claude/skills/add-i18n/templates/i18n/` and write to `sr
 - `templates/i18n/routing.ts` → `src/i18n/routing.ts`
   - Replace `{{LOCALE_PREFIX}}` with the user's choice (quoted, e.g. `'as-needed'`).
 - `templates/i18n/request.ts` → `src/i18n/request.ts` (copy as-is).
+- `templates/i18n/navigation.ts` → `src/i18n/navigation.ts` (copy as-is). Its `getPathname` turns a path and locale into the URL path under the chosen `localePrefix`; the page metadata and the sitemap use it.
 
 ## 5. Materialise message files
 
@@ -47,13 +48,13 @@ For each locale in `LOCALES`:
 - If a template exists at `templates/messages/<locale>.json`, copy it to `src/i18n/messages/<locale>.json`.
 - Otherwise, copy `templates/messages/en.json` to `src/i18n/messages/<locale>.json` and note in the final report that the user needs to translate it.
 
-## 6. Materialise middleware
+## 6. Materialise the proxy
 
-Copy `templates/middleware.ts` → `src/middleware.ts` (as-is).
+Copy `templates/proxy.ts` → `src/proxy.ts` (as-is). Next 16 renamed the `middleware` file convention to `proxy`; a `src/middleware.ts` still runs but prints a deprecation warning on every build. Don't add `export const runtime`: a proxy always runs on Node.js and Next throws if it is set.
 
 ## 7. Restructure routes under `[locale]/`
 
-Discard `page.tsx`, `not-found.tsx`, `layout.tsx`, and `[...not-found]/` — they'll be rewritten from templates in the next step. Don't move `[...not-found]` into `[locale]/` — it conflicts with the locale layout's async `params` access during prerender (next-intl middleware + `[locale]/not-found.tsx` already covers unmatched URLs; verified via runtime test).
+Discard `page.tsx`, `not-found.tsx`, `layout.tsx`, and `[...not-found]/` — they'll be rewritten from templates in the next step. Don't move `[...not-found]` into `[locale]/` — it conflicts with the locale layout's async `params` access during prerender (the next-intl proxy + `[locale]/not-found.tsx` already covers unmatched URLs; verified via runtime test).
 
 ```bash
 cd "src/app/(frontend)"
@@ -64,8 +65,8 @@ rm page.tsx not-found.tsx layout.tsx
 
 Then materialise three fresh files at the new paths (Write — paths don't exist yet, so no Read is required):
 
-- `templates/layout.tsx` → `src/app/(frontend)/[locale]/layout.tsx` (as-is, no substitutions).
-- `templates/page.tsx` → `src/app/(frontend)/[locale]/page.tsx`.
+- `templates/layout.tsx` → `src/app/(frontend)/[locale]/layout.tsx` (as-is, no substitutions). Like the root layout it replaces, it builds `metadataBase` from `siteUrl()` behind `await connection()`, never from a `NEXT_PUBLIC_*` variable.
+- `templates/page.tsx` → `src/app/(frontend)/[locale]/page.tsx`. It keeps `generateMetadata` → `globalMetadata('home-page', …)`, so the Home Page SEO tab still drives the page's metadata.
 - `templates/not-found.tsx` → `src/app/(frontend)/[locale]/not-found.tsx`.
 
 ## 8. Edit `src/payload.config.ts`
@@ -114,7 +115,7 @@ export default withNextIntl(withPayload(nextConfig))
 
 ## 10. Replace `src/app/sitemap.ts`
 
-Copy `templates/sitemap.ts` → `src/app/sitemap.ts` (overwrite). It loops `LOCALES` from `@/i18n/config`.
+Copy `templates/sitemap.ts` → `src/app/sitemap.ts` (overwrite). It loops `LOCALES` from `@/i18n/config` and reads the origin from `siteUrl()` behind `await connection()`, like the template's own sitemap.
 
 ## 11. Add `LocaleSwitcher` primitive
 
@@ -132,7 +133,7 @@ Copy `templates/LocaleSwitcher.tsx` → `src/components/LocaleSwitcher.tsx`. Don
 - Mark localized Payload fields with `localized: true`. The schema changes — `push` will pick it up.
 - Pages receive `params.locale`. Forward it to every `payload.find({ locale })` call.
 - Use `useTranslations('namespace')` in components for UI strings.
-- The next-intl middleware excludes `/api` and `/admin` from rewriting; never put public pages under those paths.
+- The next-intl proxy (`src/proxy.ts`) excludes `/api` and `/admin` from rewriting; never put public pages under those paths.
 ```
 
 Place this section **before** the `## Project:` section if it exists, otherwise at end of file.
@@ -142,7 +143,7 @@ Place this section **before** the `## Project:` section if it exists, otherwise 
 The templates are excluded from prettier because of their `{{…}}` placeholders, so format what this skill wrote, or `bun run format:check` fails on the first commit:
 
 ```bash
-bunx prettier --write src/i18n src/middleware.ts 'src/app/(frontend)' src/app/sitemap.ts src/components/LocaleSwitcher.tsx src/payload.config.ts next.config.ts package.json AGENTS.md
+bunx prettier --write src/i18n src/proxy.ts 'src/app/(frontend)' src/app/sitemap.ts src/components/LocaleSwitcher.tsx src/payload.config.ts next.config.ts package.json AGENTS.md
 ```
 
 ```
