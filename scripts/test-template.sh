@@ -1,23 +1,17 @@
 #!/usr/bin/env bash
-# Smoke test the template end-to-end:
-#   1. degit a fresh checkout into a temp dir
-#   2. start Postgres
-#   3. install, generate types, build (runs check:migrations gate)
-#   4. boot the production server, curl / and /admin
-#
 # Run from the template repo root: `bash scripts/test-template.sh`
-# Requires: docker, bun, node (see engines in package.json), curl.
+# Requires: docker, bun, node (see engines in package.json), rsync, curl.
 # SMOKE_PORT overrides the server port (default 3100).
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SANDBOX="$(mktemp -d -t payload-site-smoke-XXXX)"
-PORT="${SMOKE_PORT:-3100}"  # avoid colliding with a running local dev server
+PORT="${SMOKE_PORT:-3100}"
 
 cleanup() {
   echo "→ cleanup"
-  if [[ -n "${DEV_PID:-}" ]]; then kill "$DEV_PID" 2>/dev/null || true; fi
+  if [[ -n "${SERVER_PID:-}" ]]; then kill "$SERVER_PID" 2>/dev/null || true; fi
   (cd "$SANDBOX" && docker compose down -v 2>/dev/null || true)
   rm -rf "$SANDBOX"
 }
@@ -58,7 +52,7 @@ bun run build
 
 echo "→ next start (background)"
 ./node_modules/.bin/next start -p "$PORT" &
-DEV_PID=$!
+SERVER_PID=$!
 
 echo "→ wait for server"
 for _ in {1..30}; do
