@@ -1,9 +1,11 @@
-import type { AdminViewServerProps } from 'payload'
+import type { AdminViewServerProps, PayloadRequest } from 'payload'
 import type { PluggableList } from 'unified'
 
 import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { formatAdminURL } from 'payload/shared'
 import Markdown from 'react-markdown'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypeSlug from 'rehype-slug'
@@ -33,9 +35,26 @@ function transformUrl(url: string): string {
 
 const rehypePlugins: PluggableList = [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'wrap' }]]
 
+// Payload's RootPage skips its admin auth redirect for custom views, so the manual repeats it.
+function authRedirectURL({ req: { payload, user }, slug }: { req: PayloadRequest; slug: string }) {
+  const { admin, routes } = payload.config
+  const back = formatAdminURL({
+    adminRoute: routes.admin,
+    path: slug === 'README' ? '/manual' : `/manual?doc=${slug}`
+  })
+  const target = formatAdminURL({
+    adminRoute: routes.admin,
+    path: user ? admin.routes.unauthorized : admin.routes.login
+  })
+  return `${target}?redirect=${encodeURIComponent(back)}`
+}
+
 export async function ManualView({ initPageResult, params, searchParams }: AdminViewServerProps) {
   const docParam = typeof searchParams?.doc === 'string' ? searchParams.doc : 'README'
   const activeSlug = isValidDoc(docParam) ? docParam : 'README'
+  if (!initPageResult.permissions.canAccessAdmin) {
+    redirect(authRedirectURL({ req: initPageResult.req, slug: activeSlug }))
+  }
 
   const [content, index, headings] = await Promise.all([
     readManualDoc(activeSlug),
